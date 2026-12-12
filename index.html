@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>위너스 개념 카드 · 수학</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="page">
+
+  <!-- 로그인 화면 -->
+  <section id="view-login" class="view">
+    <div class="badge" id="login-badge">초5-1부터 중3-1까지 · 읽기와 개념</div>
+    <h1 class="app-title">개념 카드로<br>수학을 읽어요!</h1>
+    <p class="app-sub">본인 PIN 번호를 입력하고 시작해요.</p>
+
+    <div class="card login-card">
+      <label class="login-label" for="pin-input">PIN 번호</label>
+      <input id="pin-input" class="pin-input" type="password" inputmode="numeric"
+             autocomplete="off" placeholder="숫자를 입력하세요" maxlength="8">
+      <button id="login-btn" class="btn btn-primary btn-big">시작하기</button>
+      <p id="login-error" class="login-error" hidden></p>
+      <p class="login-hint">PIN을 모르겠으면 선생님께 물어보세요.</p>
+    </div>
+  </section>
+
+  <!-- 단원 목록 화면 -->
+  <section id="view-units" class="view" hidden>
+    <div class="topbar">
+      <div class="badge" id="units-badge">초등 5학년 수학 · 읽기와 개념</div>
+      <button id="logout-btn" class="btn btn-ghost">나가기</button>
+    </div>
+    <h1 class="app-title" id="units-title">단원을 골라요</h1>
+    <p class="app-sub" id="units-sub"></p>
+    <div id="unit-list" class="unit-list"></div>
+  </section>
+
+  <!-- 단원 화면 (개념 카드 + 문제) -->
+  <section id="view-unit" class="view" hidden>
+    <div class="topbar">
+      <button id="back-btn" class="btn btn-ghost">← 단원 목록</button>
+      <div class="badge" id="unit-badge">초등 5학년 수학 · 읽기와 개념</div>
+    </div>
+    <div id="unit-content"></div>
+  </section>
+
+  <footer class="footer">위너스해법영수학원</footer>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
