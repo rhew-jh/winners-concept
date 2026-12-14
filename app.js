@@ -43,6 +43,18 @@ let currentCourse = COURSES[0];
 let currentUnit = null;
 let unitFlow = null;
 
+// 주소에 붙은 학년(?grade=중3, ?grade=초6-1 등)에 맞는 과정을 찾는다. 없으면 null.
+function findCourse(gradeQuery) {
+  const g = String(gradeQuery || "").replace(/\s/g, "");
+  if (!g) return null;
+  return COURSES.find((c) =>
+    g === c.grade || g === c.id || g.indexOf(c.grade) === 0) || null;
+}
+
+// 학년별 직통 주소: ?grade=초5 / 초6 / 중1 / 중2 / 중3 (또는 초5-1 같은 과정 id)
+// 1월 1일 일괄 승급 전에 시트 학년은 그대로 두고, 이 주소로 연 과정만 학생에게 보여 준다.
+const forcedCourse = findCourse(new URLSearchParams(window.location.search).get("grade"));
+
 const PRAISE_PHRASES = [
   "와, 정확히 맞혔어요!",
   "멋져요! 개념을 잘 기억했네요.",
@@ -158,17 +170,14 @@ async function flushPendingRecords() {
 }
 
 function courseForGrade(grade) {
-  const g = String(grade || "").replace(/\s/g, "");
-  const found = COURSES.find((c) =>
-    g === c.grade || g === c.id || g.indexOf(c.grade) === 0);
-  return found || COURSES[0];
+  return findCourse(grade) || COURSES[0];
 }
 
 function sendRecord(unit, problemNo, correct) {
   const rec = {
     action: "record",
     name: student.name,
-    grade: student.grade,
+    grade: currentCourse.grade, // 시트 학년이 아니라 실제로 푼 과정의 학년으로 남긴다
     courseId: currentCourse.id,
     courseLabel: currentCourse.gradeLabel,
     unitId: unit.id,
@@ -214,8 +223,8 @@ async function login() {
 
   // 데모 모드: GAS 미설정이거나 테스트 PIN
   if (!CONFIG.GAS_URL || pin === CONFIG.DEMO_PIN) {
-    student = { name: "테스트학생", grade: COURSES[0].grade, demo: true };
-    currentCourse = COURSES[0];
+    currentCourse = forcedCourse || COURSES[0];
+    student = { name: "테스트학생", grade: currentCourse.grade, demo: true };
     enterUnits();
     return;
   }
@@ -227,7 +236,8 @@ async function login() {
     const r = await gasPost({ action: "login", pin: pin });
     if (r && r.ok) {
       student = { name: r.name, grade: r.grade || COURSES[0].grade, demo: false };
-      currentCourse = courseForGrade(student.grade);
+      // 주소에 ?grade=가 있으면 학생 시트 학년과 상관없이 그 과정으로 들어간다.
+      currentCourse = forcedCourse || courseForGrade(student.grade);
       flushPendingRecords();
       enterUnits();
     } else {
@@ -247,8 +257,12 @@ function enterUnits() {
   $("units-badge").textContent = currentCourse.gradeLabel;
   $("units-title").textContent = student.name + "님, 단원을 골라요";
   $("units-sub").textContent = student.demo
-    ? "과정을 골라 단원을 살펴볼 수 있어요."
-    : "개념 카드를 읽고 간단 문제를 풀어 봐요.";
+    ? (forcedCourse
+      ? forcedCourse.id + " 과정으로 열렸어요. 다른 과정도 골라 살펴볼 수 있어요."
+      : "과정을 골라 단원을 살펴볼 수 있어요.")
+    : (forcedCourse
+      ? forcedCourse.id + " 과정으로 열렸어요. 개념 카드를 읽고 간단 문제를 풀어 봐요."
+      : "개념 카드를 읽고 간단 문제를 풀어 봐요.");
   renderUnitList();
   showView("view-units");
 }
@@ -1103,7 +1117,13 @@ function renderUnitResult() {
 
 /* ---------- 시작 ---------- */
 document.addEventListener("DOMContentLoaded", () => {
-  $("login-badge").textContent = "초5-1부터 중3-1까지 · 읽기와 개념";
+  if (forcedCourse) {
+    $("login-badge").textContent = forcedCourse.id + " 과정 · 읽기와 개념";
+    $("login-sub").textContent = "PIN 번호를 입력하면 " + forcedCourse.id +
+      " 과정이 바로 열려요.";
+  } else {
+    $("login-badge").textContent = "초5-1부터 중3-1까지 · 읽기와 개념";
+  }
   $("login-btn").addEventListener("click", login);
   $("pin-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter") login();
